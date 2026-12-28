@@ -1103,98 +1103,169 @@ if(store.profile&&store.profile.name){store.currentName=store.profile.name;showV
 <script src="backend.js?v=5"></script>
 
 <script>
-/* Drov AI Assistant — local answers only, no API key, session-only (nothing stored) */
+/* Drov AI Assistant v2 — full Thadabbur Tracker knowledge, local answers only,
+   no API key, session-only (nothing stored). Tamil question -> Tamil script
+   answer; English question -> English answer. Decisions baked in: adult
+   students of OMJ Quran College (run by Altaf), free, institute approval
+   pending (not launched), English default + Tamil toggle, App Colour
+   Plum/Green/Violet + Light/Dark, Admin temporarily open for institute demo. */
 (function(){
 "use strict";
 var fab=document.getElementById("drovAiFab"),panel=document.getElementById("drovAiPanel"),
 msgs=document.getElementById("drovAiMsgs"),quick=document.getElementById("drovAiQuick"),
 input=document.getElementById("drovAiInput"),mic=document.getElementById("drovAiMic"),greeted=false;
-function isTa(){try{return typeof lang==="function"&&lang()==="ta";}catch(e){return false;}}
+function appTa(){try{return typeof lang==="function"&&lang()==="ta";}catch(e){return false;}}
+/* Language of the question wins: Tamil script OR Tanglish -> Tamil script reply */
+function qTa(q){
+  if(/[\u0B80-\u0BFF]/.test(q))return true;
+  return /\b(eppadi|epdi|enna|ennadhu|sollu|sollunga|sollanum|venum|vendum|mudiyum|mudiyuma|irukka|irukku|panna|pannu|pannunga|seiyanum|seyyanum|theriyum|theriyala|puriyala|puriyudhu|thozhugai|thozhuga|thozhudhen|arikai|arivippu|sinthithen|sinthikkalam|poitu|vandhu|konjam|romba|nandri|insha|allah|kaalai|maalai|mathiyam|nalla|seidhen|seithen|vaikkalam|paakkalam|paakanum|ketkalam|kelunga|udhavi|help pannu)\b/.test(q.toLowerCase());
+}
 var QUICK=[
- {en:"How to tick Thadabbur?",ta:"Thadabbur tick எப்படி?",key:"tick"},
- {en:"Prayer logs",ta:"தொழுகை log",key:"prayer"},
- {en:"History / date",ta:"History / தேதி",key:"history"},
+ {en:"What are the 6 daily items?",ta:"தினமும் 6 அம்சங்கள் என்ன?",key:"items"},
+ {en:"How to tick?",ta:"குறி இடுவது எப்படி?",key:"tick"},
+ {en:"Prayer logs",ta:"தொழுகைப் பதிவு",key:"prayer"},
+ {en:"Past / future date",ta:"கடந்த / வரும் தேதி",key:"date"},
  {en:"Announcements",ta:"அறிவிப்புகள்",key:"ann"},
- {en:"Edit profile / QC",ta:"Profile / QC மாற்ற",key:"profile"}
+ {en:"Profile / QC Number",ta:"சுயவிவரம் / QC எண்",key:"profile"},
+ {en:"App Colour & language",ta:"செயலி நிறமும் மொழியும்",key:"colour"},
+ {en:"Install the app",ta:"செயலியை நிறுவுவது",key:"install"},
+ {en:"What is this app?",ta:"இந்தச் செயலி என்ன?",key:"about"}
 ];
 var ANS={
- tick:{en:"Assalamu alaikum! To tick Thadabbur:\n1) Open the Thadabbur tab below (🤲).\n2) Check today's date on top.\n3) For each of the 6 items, tap ✓ when done, or ✕ if missed.\nYour score updates automatically. You can also pick a past date and tick that day.",
-       ta:"Assalamu alaikum! Thadabbur tick பண்ண:\n1) கீழே Thadabbur tab (🤲) open பண்ணுங்க.\n2) மேலே இன்றைய தேதி check பண்ணுங்க.\n3) 6 items-க்கும் முடிஞ்சா ✓, miss ஆனா ✕ tap பண்ணுங்க.\nScore தானா update ஆகும். பழைய தேதி select பண்ணி அந்த நாளும் tick பண்ணலாம்."},
- prayer:{en:"For prayer logs: open the Thadabbur tab and scroll to the Prayer section. Tap ✓ for each of the 5 prayers you prayed (Fajr, Dhuhr, Asr, Maghrib, Isha), or ✕ if missed. It is saved for that date.",
-       ta:"தொழுகை log-க்கு: Thadabbur tab open பண்ணி Prayer section-க்கு scroll பண்ணுங்க. 5 தொழுகைக்கும் (Fajr, Dhuhr, Asr, Maghrib, Isha) தொழுதா ✓, miss ஆனா ✕ tap பண்ணுங்க. அந்த தேதிக்கு save ஆகும்."},
- history:{en:"History / date: tap the History tab (📅) below. Use ‹ › arrows or the date picker on top to change the day — past days can be ticked too. Future dates cannot be ticked. The calendar colours show good / mid / low days.",
-       ta:"History / தேதி: கீழே History tab (📅) tap பண்ணுங்க. மேலே ‹ › arrow அல்லது date picker வச்சு நாள் மாற்றலாம் — பழைய நாளும் tick பண்ணலாம். Future தேதி tick பண்ண முடியாது. Calendar colour நல்ல / நடு / குறைந்த நாளை காட்டும்."},
- ann:{en:"Announcements from the institute appear on the Home tab. Open Home (🏠) and scroll to the Announcements section to read the latest message.",
-       ta:"Institute அறிவிப்புகள் Home tab-ல வரும். Home (🏠) open பண்ணி Announcements section-க்கு scroll பண்ணி படிங்க."},
- profile:{en:"To edit profile / QC: your Name, Mobile, Email and QC Number are entered on the first screen. If something is wrong, tell your Admin — Admin can edit your details from the Admin tab. Keep your QC Number correct, it identifies you.",
-       ta:"Profile / QC மாற்ற: Name, Mobile, Email, QC Number முதல் screen-ல போடுவீங்க. தப்பு இருந்தா Admin-கிட்ட சொல்லுங்க — Admin tab-ல இருந்து அவங்க மாற்றுவாங்க. QC Number சரியா வைங்க, அது தான் உங்க அடையாளம்."},
- admin:{en:"Admin is for the institute team: students, announcements, items and feature ON/OFF are managed there. Students only need Home, Thadabbur and History.",
-       ta:"Admin institute team-க்கு: students, announcements, items, feature ON/OFF அங்க manage பண்ணுவாங்க. Students-க்கு Home, Thadabbur, History போதும்."},
- language:{en:"Language: use the தமிழ் / EN button at the top of the page. The app opens in English by default; Tamil is used only when you choose it.",
-       ta:"மொழி: page மேலே இருக்க தமிழ் / EN button use பண்ணுங்க. App English-ல தான் open ஆகும்; நீங்க choose பண்ணா மட்டும் தமிழ் வரும்."},
- colour:{en:"App colour: in the Home/profile area use App Colour — Plum, Green or Violet, with Dark / Light mode. It is saved on your phone.",
-       ta:"App colour: Home/profile பகுதில App Colour — Plum, Green, Violet, Dark / Light mode இருக்கு. உங்க phone-ல save ஆகும்."},
- install:{en:"To install: open this page in your browser, tap Share / ⋮ menu, then 'Add to Home Screen'. Then open Thadabbur Tracker from your home screen like an app.",
-       ta:"Install பண்ண: இந்த page browser-ல open பண்ணி, Share / ⋮ menu-ல 'Add to Home Screen' tap பண்ணுங்க. அப்புறம் home screen-ல இருந்து app மாதிரி open பண்ணலாம்."},
- score:{en:"Your score counts the ✓ ticks for the selected date (Thadabbur items + prayers). Tick honestly every day — small daily progress is the goal, In Sha Allah.",
-       ta:"Score அந்த தேதியோட ✓ ticks-ஐ count பண்ணும் (Thadabbur items + தொழுகை). தினமும் உண்மையா tick பண்ணுங்க — சின்ன daily progress தான் goal, In Sha Allah."},
- salam:{en:"Wa alaikum assalam! Ask me about Thadabbur ticking, prayer logs, history/date, announcements, or profile/QC.",
-       ta:"Wa alaikum assalam! Thadabbur tick, தொழுகை log, history/தேதி, அறிவிப்பு, profile/QC பத்தி கேளுங்க."},
- fallback:{en:"Assalamu alaikum! I can help with:\n• How to tick Thadabbur\n• Prayer logs\n• History / date\n• Announcements\n• Edit profile / QC\nTap a question below or type in Tamil / English.",
-       ta:"Assalamu alaikum! நான் இதுல help பண்ணுவேன்:\n• Thadabbur tick எப்படி\n• தொழுகை log\n• History / தேதி\n• அறிவிப்புகள்\n• Profile / QC மாற்ற\nகீழே question tap பண்ணுங்க, அல்லது தமிழ் / English-ல type பண்ணுங்க."}
+about:{
+en:"📌 Assalamu alaikum! About THADABBUR TRACKER\n1) A daily reflection tracker made free for the adult students of OMJ Quran College, which is run by Altaf.\n2) Every day you mark 6 Thadabbur items and your 5 prayers, honestly.\n3) It opens in English by default; tap தமிழ் / EN at the top for Tamil.\n⚠️ Note: it is prepared for the institute and institute approval is still pending, so it is not officially launched yet — this is the preview/demo stage.",
+ta:"📌 அஸ்ஸலாமு அலைக்கும்! ததப்புர் டிராக்கர் பற்றி\n1) அல்தாஃப் அவர்கள் நடத்தும் OMJ குர்ஆன் கல்லூரியின் வயது வந்த மாணவர்களுக்காக இலவசமாக உருவாக்கப்பட்ட தினசரி சிந்தனைப் பதிவுச் செயலி இது.\n2) தினமும் 6 ததப்புர் அம்சங்களையும் 5 தொழுகைகளையும் உண்மையாகக் குறி இடுவீர்கள்.\n3) செயலி முதலில் ஆங்கிலத்தில் திறக்கும்; தமிழுக்கு மேலே உள்ள தமிழ் / EN பொத்தானை அழுத்துங்கள்.\n⚠️ குறிப்பு: இது நிறுவனத்திற்காகத் தயாரிக்கப்பட்டுள்ளது; நிறுவன ஒப்புதல் இன்னும் நிலுவையில் உள்ளது. எனவே அதிகாரப்பூர்வமாக இன்னும் தொடங்கப்படவில்லை — இது முன்னோட்ட நிலை."},
+items:{
+en:"📌 The 6 daily Thadabbur items\n1) I reflected at 10:00 in the morning.\n2) I reflected at 2:00 in the afternoon.\n3) I reflected at 6:00 in the evening.\n4) I did not lie, backbite or slander.\n5) I did good and gave thanks.\n6) I did wrong and made amends (atonement / repentance).\n⚠️ Note: reflect means pause, think about Allah and your deeds, and correct yourself. Mark ✓ only when truly done, ✗ when missed — honesty is the whole purpose.",
+ta:"📌 தினமும் உள்ள 6 ததப்புர் அம்சங்கள்\n1) காலை 10 மணிக்கு சிந்தித்தேன்.\n2) மதியம் 2 மணிக்கு சிந்தித்தேன்.\n3) மாலை 6 மணிக்கு சிந்தித்தேன்.\n4) பொய், புறம், அவதூறு பேசவில்லை.\n5) நன்மை செய்தேன், நன்றி செலுத்தினேன்.\n6) தீமை செய்தேன், பரிகாரம் செய்தேன்.\n⚠️ குறிப்பு: சிந்தித்தல் என்றால் சிறிது நின்று, அல்லாஹ்வையும் உங்கள் செயல்களையும் நினைத்து, உங்களைத் திருத்திக் கொள்வது. உண்மையாகச் செய்தால் மட்டும் ✓, தவறினால் ✗ குறி இடுங்கள் — உண்மையே இதன் நோக்கம்."},
+tick:{
+en:"📌 How to tick\n1) Tap Thadabbur 🤲 in the bottom bar.\n2) Check the date at the top (‹ › arrows or the date picker change the day).\n3) For each of the 6 items tap ✓ when done, ✗ when missed. Same for the 5 prayers below.\n4) Tapped by mistake? Tap the same ✓/✗ again to clear it.\n⚠️ Note: it saves automatically for that date — there is no separate Save button for ticks.",
+ta:"📌 குறி இடுவது எப்படி\n1) கீழே உள்ள பட்டையில் ததப்புர் 🤲 என்பதை அழுத்துங்கள்.\n2) மேலே உள்ள தேதியைச் சரிபாருங்கள் (‹ › அம்புகள் அல்லது தேதி தேர்வு மூலம் நாளை மாற்றலாம்).\n3) 6 அம்சங்கள் ஒவ்வொன்றிற்கும் செய்தால் ✓, தவறினால் ✗ அழுத்துங்கள். கீழே உள்ள 5 தொழுகைகளுக்கும் அதே முறை.\n4) தவறாக அழுத்திவிட்டீர்களா? அதே ✓/✗ ஐ மீண்டும் அழுத்தினால் குறி நீங்கும்.\n⚠️ குறிப்பு: அந்தத் தேதிக்குத் தானாகவே சேமிக்கும் — குறிகளுக்குத் தனிச் சேமிப்புப் பொத்தான் இல்லை."},
+prayer:{
+en:"📌 Prayer logs — இன்றைய தொழுகையை خشوع உடன் தொழுதேன்\n1) That headline means: “I prayed today's prayers with khushu (humble, focused presence of heart).”\n2) Open Thadabbur 🤲 and scroll to that section.\n3) Mark the 5 prayers: Fajr, Dhuhr, Asar, Magrib, Isha — ✓ if prayed with khushu, ✗ if missed.\n⚠️ Note: if the prayer section is not visible, the institute Admin may have switched it OFF for now.",
+ta:"📌 தொழுகைப் பதிவு — இன்றைய தொழுகையை خشوع உடன் தொழுதேன்\n1) خشوع என்றால் மனம் அடங்கி, கவனத்துடன், பணிவாகத் தொழுவது.\n2) ததப்புர் 🤲 பகுதியைத் திறந்து அந்தப் பிரிவுக்குச் செல்லுங்கள்.\n3) 5 தொழுகைகள்: ஃபஜ்ர், லுஹர், அஸர், மஃக்ரிப், இஷா — خشوع உடன் தொழுதால் ✓, தவறினால் ✗ குறி இடுங்கள்.\n⚠️ குறிப்பு: தொழுகைப் பிரிவு தெரியவில்லை என்றால், நிறுவன நிர்வாகி அதைத் தற்போது மறைத்து வைத்திருக்கலாம்."},
+date:{
+en:"📌 Date, past & future ticking, history\n1) Use ‹ › or the Year/Month/Day picker at the top to choose any date.\n2) Past dates can be ticked (fill a missed day). Future dates can also be selected and ticked in this app.\n3) History 📅 below shows this month's calendar and day list; tap a day to open it. Colours show strong / middle / low days.\n4) Top cards show Thadabbur /6, Salaah /5, streak days and this-month progress.\n⚠️ Note: tick a future day only as a plan — mark ✓ honestly after you actually do it, In Sha Allah.",
+ta:"📌 தேதி, கடந்த / வரும் நாள் குறி, வரலாறு\n1) மேலே உள்ள ‹ › அம்புகள் அல்லது ஆண்டு/மாதம்/நாள் தேர்வு மூலம் எந்தத் தேதியையும் தேர்ந்தெடுக்கலாம்.\n2) கடந்த தேதிகளில் குறி இடலாம் (தவறவிட்ட நாளை நிரப்பலாம்). வரும் தேதிகளையும் இந்தச் செயலியில் தேர்ந்தெடுத்துக் குறி இடலாம்.\n3) கீழே உள்ள வரலாறு 📅 இந்த மாத நாட்காட்டியையும் நாள் பட்டியலையும் காட்டும்; ஒரு நாளை அழுத்தினால் அது திறக்கும். நிறங்கள் வலுவான / நடுத்தர / குறைந்த நாட்களைக் காட்டும்.\n4) மேல் அட்டைகள் ததப்புர் /6, தொழுகை /5, தொடர் நாட்கள், இந்த மாத முன்னேற்றம் ஆகியவற்றைக் காட்டும்.\n⚠️ குறிப்பு: வரும் நாளைத் திட்டமாக மட்டும் கருதுங்கள் — உண்மையாகச் செய்த பிறகே ✓ குறி இடுங்கள், இன்ஷா அல்லாஹ்."},
+ann:{
+en:"📌 Announcements\n1) Tap Home 🏠 in the bottom bar.\n2) Scroll to the 📢 Announcements section to read the institute's latest message.\n⚠️ Note: only the institute Admin publishes announcements; students read them. If the section is missing, Admin may have switched it OFF.",
+ta:"📌 அறிவிப்புகள்\n1) கீழே உள்ள பட்டையில் முகப்பு 🏠 என்பதை அழுத்துங்கள்.\n2) 📢 அறிவிப்புகள் பிரிவுக்குச் சென்று நிறுவனத்தின் புதிய செய்தியைப் படியுங்கள்.\n⚠️ குறிப்பு: நிறுவன நிர்வாகி மட்டுமே அறிவிப்புகளை வெளியிடுவார்; மாணவர்கள் படிப்பார்கள். பிரிவு தெரியவில்லை என்றால் நிர்வாகி அதை மறைத்திருக்கலாம்."},
+profile:{
+en:"📌 Entry, profile & QC Number\n1) First screen asks 4 things: Name, Mobile Number, Email, QC Number — all 4 are required.\n2) Tap Save — Enter to go inside.\n3) To correct later: Home 🏠 → ✏️ Edit Profile, change, and save again.\n⚠️ Note: keep your QC Number exactly as the institute gave it — it identifies you as their student. If entry fails, check the mobile number and email spelling first.",
+ta:"📌 நுழைவு, சுயவிவரம், QC எண்\n1) முதல் திரையில் 4 விவரங்கள் கேட்கும்: பெயர், கைப்பேசி எண், மின்னஞ்சல், QC எண் — நான்கும் அவசியம்.\n2) சேமித்து உள்ளே செல்லும் பொத்தானை அழுத்துங்கள்.\n3) பின்னர் திருத்த: முகப்பு 🏠 → ✏️ சுயவிவரத்தைத் திருத்து என்பதை அழுத்தி, மாற்றி, மீண்டும் சேமியுங்கள்.\n⚠️ குறிப்பு: QC எண்ணை நிறுவனம் தந்தபடியே சரியாக வையுங்கள் — அதுவே உங்கள் மாணவர் அடையாளம். நுழைய முடியவில்லை என்றால் முதலில் கைப்பேசி எண்ணையும் மின்னஞ்சல் எழுத்தையும் சரிபாருங்கள்."},
+admin:{
+en:"📌 Admin (institute team)\n1) Admin 👤 shows all students for the chosen date, each student's Thadabbur + prayer detail, and month averages.\n2) Admin can add / edit / delete students, publish / edit / delete announcements, edit / add / delete daily items, and switch features ON/OFF (Announcements, Prayer Logs, History, Edit Items).\n3) Students only need Home, Thadabbur and History.\n⚠️ Note: Admin is temporarily open so the institute can see the demo. Before real student use, the email-OTP gate will be restored — students should not change Admin settings.",
+ta:"📌 நிர்வாகப் பகுதி (நிறுவனக் குழுவிற்கு)\n1) நிர்வாகம் 👤 தேர்ந்த தேதிக்கான அனைத்து மாணவர்களையும், ஒவ்வொருவரின் ததப்புர் + தொழுகை விவரத்தையும், மாதச் சராசரியையும் காட்டும்.\n2) நிர்வாகி மாணவர்களைச் சேர்க்கலாம், திருத்தலாம், நீக்கலாம்; அறிவிப்புகளை வெளியிடலாம், திருத்தலாம், நீக்கலாம்; தினசரி அம்சங்களைத் திருத்தலாம், சேர்க்கலாம், நீக்கலாம்; அம்சங்களைக் காட்டலாம் அல்லது மறைக்கலாம் (அறிவிப்புகள், தொழுகைப் பதிவு, வரலாறு, அம்சத் திருத்தம்).\n3) மாணவர்களுக்கு முகப்பு, ததப்புர், வரலாறு மட்டும் போதும்.\n⚠️ குறிப்பு: நிறுவனம் முன்னோட்டத்தைப் பார்க்க நிர்வாகப் பகுதி தற்காலிகமாகத் திறந்து வைக்கப்பட்டுள்ளது. உண்மையான மாணவர் பயன்பாட்டிற்கு முன் மின்னஞ்சல் குறியீட்டுப் பாதுகாப்பு மீண்டும் வரும் — மாணவர்கள் நிர்வாக அமைப்புகளை மாற்ற வேண்டாம்."},
+language:{
+en:"📌 Language — தமிழ் / EN\n1) Tap the தமிழ் / EN button at the top of every page.\n2) The app opens in English by default for new users; Tamil appears only when you choose it, and your choice is remembered.\n3) You can also ask me in Tamil or English — I reply in the language you asked in.\n⚠️ Note: the prayer headline இன்றைய தொழுகையை خشوع உடன் தொழுதேன் stays the same in both modes, by design.",
+ta:"📌 மொழி — தமிழ் / EN\n1) ஒவ்வொரு பக்கத்தின் மேலேயும் உள்ள தமிழ் / EN பொத்தானை அழுத்துங்கள்.\n2) புதியவர்களுக்குச் செயலி முதலில் ஆங்கிலத்தில் திறக்கும்; நீங்கள் தேர்ந்தெடுத்தால் மட்டுமே தமிழ் வரும், உங்கள் தேர்வு நினைவில் இருக்கும்.\n3) என்னிடமும் தமிழிலோ ஆங்கிலத்திலோ கேட்கலாம் — நீங்கள் கேட்ட மொழியிலேயே பதில் தருவேன்.\n⚠️ குறிப்பு: இன்றைய தொழுகையை خشوع உடன் தொழுதேன் என்ற தலைப்பு இரு மொழிகளிலும் அப்படியே இருக்கும் — அது வடிவமைப்பு முடிவு."},
+colour:{
+en:"📌 App Colour & language\n1) App Colour choices: Plum, Green, Violet — plus Light / Dark mode. You find it on the entry screen and in Edit Profile.\n2) Light mode is a white background with tiny light dots and the colour as accent; your choice is saved on your phone.\n3) Language: தமிழ் / EN at the top; English is the default.\n⚠️ Note: if an old colour name still shows, close the app fully and reopen it once so the newest version loads.",
+ta:"📌 செயலி நிறமும் மொழியும்\n1) செயலி நிறத் தேர்வுகள்: பிளம் (Plum), பச்சை (Green), ஊதா (Violet) — மேலும் ஒளி / இருள் நிலை. நுழைவுத் திரையிலும் சுயவிவரத் திருத்தத்திலும் இது உள்ளது.\n2) ஒளி நிலை என்றால் சிறு ஒளிப் புள்ளிகளுடன் வெள்ளைப் பின்னணி, நிறம் அழகூட்டலாக மட்டும்; உங்கள் தேர்வு உங்கள் கைப்பேசியில் சேமிக்கும்.\n3) மொழி: மேலே தமிழ் / EN; முதலில் ஆங்கிலம்.\n⚠️ குறிப்பு: பழைய நிறப் பெயர் இன்னும் தெரிந்தால், செயலியை முழுமையாக மூடி ஒருமுறை மீண்டும் திறவுங்கள்; புதிய பதிப்பு ஏறும்."},
+install:{
+en:"📌 Install on your phone\n1) Open the app link in your phone browser.\n2) Tap Share (iPhone) or ⋮ menu (Android), then “Add to Home Screen”.\n3) Open THADABBUR TRACKER from the home screen like a normal app.\n⚠️ Note: if the icon or colour looks old after an update, close it fully and reopen once; the app checks for the newest version itself.",
+ta:"📌 கைப்பேசியில் நிறுவுவது\n1) உங்கள் கைப்பேசி உலாவியில் செயலி இணைப்பைத் திறவுங்கள்.\n2) பகிர் பொத்தான் அல்லது ⋮ பட்டியலை அழுத்தி, “முகப்புத் திரையில் சேர்” என்பதைத் தேர்ந்தெடுங்கள்.\n3) முகப்புத் திரையிலிருந்து ததப்புர் டிராக்கரை வழக்கமான செயலி போலத் திறவுங்கள்.\n⚠️ குறிப்பு: புதுப்பிப்பிற்குப் பிறகு சின்னமோ நிறமோ பழையதாகத் தெரிந்தால், முழுமையாக மூடி ஒருமுறை மீண்டும் திறவுங்கள்; செயலி தானாகவே புதிய பதிப்பைச் சரிபார்க்கும்."},
+score:{
+en:"📌 Score, streak & progress\n1) Thadabbur /6 and Salaah /5 count your ✓ ticks for the selected date.\n2) Streak counts strong days in a row; month progress shows this month's ticks and percentage.\n3) ✗ and empty marks do not add to the score.\n⚠️ Note: a small honest score is better than a full false one — tick truthfully every day, In Sha Allah.",
+ta:"📌 மதிப்பெண், தொடர் நாட்கள், முன்னேற்றம்\n1) ததப்புர் /6 மற்றும் தொழுகை /5 என்பவை தேர்ந்த தேதிக்கான உங்கள் ✓ குறிகளின் எண்ணிக்கை.\n2) தொடர் நாட்கள் என்பது வலுவான நாட்கள் தொடர்ச்சியாக வந்த எண்ணிக்கை; மாத முன்னேற்றம் இந்த மாதக் குறிகளையும் விழுக்காட்டையும் காட்டும்.\n3) ✗ குறியும் காலியான குறியும் மதிப்பெண்ணில் சேராது.\n⚠️ குறிப்பு: முழுப் பொய் மதிப்பெண்ணைவிடச் சிறிய உண்மை மதிப்பெண் மேலானது — தினமும் உண்மையாகக் குறி இடுங்கள், இன்ஷா அல்லாஹ்."},
+hidden:{
+en:"📌 Something is not showing?\n1) Check you are on the right tab: Home 🏠 (announcements), Thadabbur 🤲 (items + prayers), History 📅 (calendar).\n2) Scroll down — prayer, history and announcements are below the daily items.\n3) The institute Admin can switch Announcements, Prayer Logs and History ON/OFF; an OFF section stays hidden for students.\n⚠️ Note: if it is still missing, close and reopen the app once, then tell the institute Admin.",
+ta:"📌 ஏதாவது தெரியவில்லையா?\n1) சரியான பகுதியில் இருக்கிறீர்களா எனப் பாருங்கள்: முகப்பு 🏠 (அறிவிப்புகள்), ததப்புர் 🤲 (அம்சங்கள் + தொழுகைகள்), வரலாறு 📅 (நாட்காட்டி).\n2) கீழே உருட்டுங்கள் — தொழுகை, வரலாறு, அறிவிப்புகள் தினசரி அம்சங்களுக்குக் கீழே உள்ளன.\n3) நிறுவன நிர்வாகி அறிவிப்புகள், தொழுகைப் பதிவு, வரலாறு ஆகியவற்றைக் காட்டலாம் அல்லது மறைக்கலாம்; மறைக்கப்பட்ட பிரிவு மாணவர்களுக்குத் தெரியாது.\n⚠️ குறிப்பு: இன்னும் தெரியவில்லை என்றால் செயலியை மூடி ஒருமுறை மீண்டும் திறந்து, நிறுவன நிர்வாகியிடம் சொல்லுங்கள்."},
+save:{
+en:"📌 Saving, phone change & privacy\n1) Ticks save automatically on your phone for that date; your profile and colour choice are also remembered on the phone.\n2) This AI chat answers locally inside the app, session-only — nothing you type here is stored.\n⚠️ Note: cross-phone restore is not proven yet in this preview stage, so do not clear the app data; if you change phones, tell the institute Admin first.",
+ta:"📌 சேமிப்பு, கைப்பேசி மாற்றம், தனியுரிமை\n1) குறிகள் அந்தத் தேதிக்கு உங்கள் கைப்பேசியில் தானாகச் சேமிக்கும்; சுயவிவரமும் நிறத் தேர்வும் கைப்பேசியில் நினைவில் இருக்கும்.\n2) இந்த உதவியாளர் செயலிக்குள்ளேயே பதில் தரும், இந்த அமர்வுக்கு மட்டும் — நீங்கள் இங்கே எழுதுவது எதுவும் சேமிக்கப்படாது.\n⚠️ குறிப்பு: இந்த முன்னோட்ட நிலையில் வேறு கைப்பேசியில் மீட்பது இன்னும் உறுதியாகவில்லை; எனவே செயலித் தரவை அழிக்காதீர்கள். கைப்பேசி மாற்றினால் முதலில் நிறுவன நிர்வாகியிடம் சொல்லுங்கள்."},
+voice:{
+en:"📌 Voice input 🎤\n1) Tap the 🎤 button beside the question box and speak in Tamil.\n2) Your words appear in the box; check them, then tap ➤ to send.\n⚠️ Note: voice needs a browser that supports speech recognition and microphone permission; if it does not work, please type.",
+ta:"📌 குரல் உள்ளீடு 🎤\n1) கேள்விப் பெட்டியின் அருகில் உள்ள 🎤 பொத்தானை அழுத்தித் தமிழில் பேசுங்கள்.\n2) உங்கள் சொற்கள் பெட்டியில் வரும்; சரிபார்த்து ➤ அழுத்தி அனுப்புங்கள்.\n⚠️ குறிப்பு: குரலுக்குப் பேச்சை அடையாளம் காணும் உலாவியும் ஒலிவாங்கி அனுமதியும் தேவை; வேலை செய்யவில்லை என்றால் எழுதிக் கேளுங்கள்."},
+salam:{
+en:"📌 Wa alaikum assalam wa rahmatullah!\nAsk me about the 6 daily items, ticking, prayer logs, past/future dates, history, announcements, profile/QC, App Colour, language, installing, or what this app is.\n⚠️ Note: tap a ready question below, or type / speak in Tamil or English.",
+ta:"📌 வ அலைக்கும் அஸ்ஸலாம் வ ரஹ்மத்துல்லாஹ்!\n6 தினசரி அம்சங்கள், குறி இடுவது, தொழுகைப் பதிவு, கடந்த/வரும் தேதி, வரலாறு, அறிவிப்புகள், சுயவிவரம்/QC எண், செயலி நிறம், மொழி, நிறுவுவது, அல்லது இந்தச் செயலி என்ன என்பது பற்றிக் கேளுங்கள்.\n⚠️ குறிப்பு: கீழே உள்ள தயார் கேள்வியை அழுத்துங்கள், அல்லது தமிழிலோ ஆங்கிலத்திலோ எழுதுங்கள் அல்லது பேசுங்கள்."},
+thanks:{
+en:"📌 Jazakumullah khairan!\nMay Allah accept your daily reflection and prayers. Keep ticking honestly — small daily progress, In Sha Allah.\n⚠️ Note: ask me anything else about the app whenever you need.",
+ta:"📌 ஜஸாகுமுல்லாஹு கைரன்!\nஉங்கள் தினசரி சிந்தனையையும் தொழுகைகளையும் அல்லாஹ் ஏற்றுக்கொள்ளட்டும். உண்மையாகக் குறி இடுங்கள் — சிறிய தினசரி முன்னேற்றம், இன்ஷா அல்லாஹ்.\n⚠️ குறிப்பு: செயலி பற்றி வேறு எதுவும் தேவைப்பட்டால் கேளுங்கள்."},
+fallback:{
+en:"📌 Assalamu alaikum! I know this app fully — ask me about:\n• The 6 daily Thadabbur items (10am / 2pm / 6pm reflection, speech, good deed, amends)\n• How to tick, undo a tick, score & streak\n• Prayer logs — இன்றைய தொழுகையை خشوع உடன் தொழுதேன்\n• Past / future date ticking & history\n• Announcements, entry / profile / QC Number\n• Admin, App Colour (Plum/Green/Violet, Light/Dark), தமிழ் / EN language, install, voice\n⚠️ Note: type or speak in Tamil or English — I reply in your language. For institute matters, please ask the institute Admin.",
+ta:"📌 அஸ்ஸலாமு அலைக்கும்! இந்தச் செயலியை நான் முழுமையாக அறிவேன் — இவை பற்றிக் கேளுங்கள்:\n• 6 தினசரி ததப்புர் அம்சங்கள் (காலை 10 / மதியம் 2 / மாலை 6 சிந்தனை, பேச்சு, நன்மை, பரிகாரம்)\n• குறி இடுவது, குறியை நீக்குவது, மதிப்பெண், தொடர் நாட்கள்\n• தொழுகைப் பதிவு — இன்றைய தொழுகையை خشوع உடன் தொழுதேன்\n• கடந்த / வரும் தேதிக் குறி, வரலாறு\n• அறிவிப்புகள், நுழைவு / சுயவிவரம் / QC எண்\n• நிர்வாகம், செயலி நிறம் (பிளம்/பச்சை/ஊதா, ஒளி/இருள்), தமிழ் / EN மொழி, நிறுவுவது, குரல்\n⚠️ குறிப்பு: தமிழிலோ ஆங்கிலத்திலோ எழுதுங்கள் அல்லது பேசுங்கள் — உங்கள் மொழியிலேயே பதில் தருவேன். நிறுவன விவகாரங்களுக்கு நிறுவன நிர்வாகியிடம் கேளுங்கள்."}
 };
-function addMsg(text,who){var d=document.createElement("div");d.className="dai-msg "+who;d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;}
-function answer(key){addMsg(ANS[key][isTa()?"ta":"en"],"bot");}
+/* Broad intent matching: scored keywords (English + Tamil script + Tanglish) */
+var INTENTS=[
+ ["salam",3,["assalam","salam","ஸலாம்","அஸ்ஸலாமு","hello","வணக்கம்"]],
+ ["thanks",3,["thank","jazak","நன்றி","nandri","shukran"]],
+ ["about",2,["what is this","about","who is this for","who made","free","omj","altaf","quran college","institute","approval","launched","launch","adult","இந்தச் செயலி என்ன","இது என்ன","யாருக்கு","இலவசம்","நிறுவனம்","ஒப்புதல்","கல்லூரி","வயது வந்த","enna app","indha app","yaarukku","ilavasam"]],
+ ["items",3,["6 item","six item","daily item","what are the items","10am","10 am","2pm","6pm","reflect","reflection","lie","backbite","slander","good deed","amends","atonement","repent","6 அம்ச","அம்சங்கள் என்ன","சிந்தித்தேன்","சிந்தனை","பொய்","புறம்","அவதூறு","நன்மை","பரிகாரம்","தீமை","sinthithen","poi","puram","nanmai","pariharam"]],
+ ["prayer",3,["prayer","namaz","salah","salaah","fajr","dhuhr","asar","asr","magrib","maghrib","isha","khushu","خشوع","தொழுகை","தொழுதேன்","ஃபஜ்ர்","லுஹர்","அஸர்","மஃக்ரிப்","இஷா","thozhugai","thozhudhen"]],
+ ["date",2,["history","date","calendar","past","future","yesterday","tomorrow","previous day","வரலாறு","தேதி","நாட்காட்டி","கடந்த","வரும் நாள்","நேற்று","நாளை","varalaru","thedhi","naalai","netru"]],
+ ["ann",3,["announce","announcement","news","notice","message from","அறிவிப்பு","செய்தி","arivippu"]],
+ ["profile",3,["profile","qc","entry","register","sign up","join","name","mobile","email","edit my","சுயவிவரம்","நுழைவு","பெயர்","கைப்பேசி","மின்னஞ்சல்","எண்","qc number","profile maatra","peru"]],
+ ["admin",3,["admin","teacher","manage student","add student","delete student","feature on","feature off","நிர்வாக","ஆசிரியர்","மாணவர்களை"]],
+ ["language",3,["language","tamil","english","மொழி","தமிழில்","ஆங்கிலம்","mozhi","tamil la","english la"]],
+ ["colour",3,["colour","color","theme","plum","green","violet","light mode","dark mode","நிறம்","பிளம்","பச்சை","ஊதா","ஒளி நிலை","இருள்","niram","pachai","oodha"]],
+ ["install",3,["install","home screen","download","add to home","நிறுவ","முகப்புத் திரை","niruva"]],
+ ["score",2,["score","streak","progress","percent","மதிப்பெண்","தொடர் நாட்கள்","முன்னேற்றம்","madhippen"]],
+ ["hidden",6,["not showing","not visible","missing","cannot see","can't see","தெரியவில்லை","காணவில்லை","theriyala","kaanala"]],
+ ["save",2,["save","saved","sync","change phone","new phone","privacy","data","சேமி","தரவு","தனியுரிமை","semi"]],
+ ["voice",3,["voice","mic","speak","குரல்","பேச","kural"]],
+ ["tick",1,["tick","mark","checklist","how to use","undo","remove tick","clear tick","குறி","எப்படி","kuri","eppadi","epdi"]]
+];
 function detect(q){
- q=q.toLowerCase();
- if(/salam|assalam|ஸலாம்|hello|hi\b|வணக்கம்/.test(q))return "salam";
- if(/tick|thadabbur|checklist|டிக்|ததப்புர்|item/.test(q))return "tick";
- if(/prayer|namaz|salah|தொழுகை|fajr|maghrib|isha/.test(q))return "prayer";
- if(/history|date|calendar|past|வரலாறு|தேதி|நாள்/.test(q))return "history";
- if(/announce|news|message|அறிவிப்பு|செய்தி/.test(q))return "ann";
- if(/profile|qc|edit|name|mobile|email|ப்ரொபைல்|பெயர்/.test(q))return "profile";
- if(/admin|student/.test(q))return "admin";
- if(/language|tamil|english|மொழி|தமிழ்/.test(q))return "language";
- if(/colour|color|theme|plum|maroon|green|violet|நிறம்/.test(q))return "colour";
- if(/install|home screen|app/.test(q))return "install";
- if(/score|progress|percent/.test(q))return "score";
- return "fallback";
+  var s=" "+q.toLowerCase()+" ",best="fallback",bestScore=0;
+  INTENTS.forEach(function(it){
+    var score=0;
+    it[2].forEach(function(k){if(s.indexOf(k)>-1)score+=it[1];});
+    if(score>bestScore){bestScore=score;best=it[0];}
+  });
+  return best;
 }
+function addMsg(text,who){var d=document.createElement("div");d.className="dai-msg "+who;d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;}
+function answer(key,ta){addMsg(ANS[key][ta?"ta":"en"],"bot");}
 function renderQuick(){
- quick.innerHTML="";
- QUICK.forEach(function(item){
-  var b=document.createElement("button");b.type="button";b.textContent=isTa()?item.ta:item.en;
-  b.addEventListener("click",function(){addMsg(b.textContent,"me");setTimeout(function(){answer(item.key);},250);});
-  quick.appendChild(b);
- });
+  quick.innerHTML="";
+  QUICK.forEach(function(item){
+    var b=document.createElement("button");b.type="button";b.textContent=appTa()?item.ta:item.en;
+    b.addEventListener("click",function(){addMsg(b.textContent,"me");setTimeout(function(){answer(item.key,appTa());},250);});
+    quick.appendChild(b);
+  });
 }
 function toggle(open){
- var willOpen=typeof open==="boolean"?open:!panel.classList.contains("open");
- panel.classList.toggle("open",willOpen);fab.setAttribute("aria-expanded",willOpen?"true":"false");
- if(willOpen){renderQuick();if(!greeted){greeted=true;answer("fallback");}setTimeout(function(){msgs.scrollTop=msgs.scrollHeight;},30);}
+  var willOpen=typeof open==="boolean"?open:!panel.classList.contains("open");
+  panel.classList.toggle("open",willOpen);fab.setAttribute("aria-expanded",willOpen?"true":"false");
+  if(willOpen){renderQuick();if(!greeted){greeted=true;answer("fallback",appTa());}setTimeout(function(){msgs.scrollTop=msgs.scrollHeight;},30);}
 }
 fab.addEventListener("click",function(){toggle();});
 document.getElementById("drovAiClose").addEventListener("click",function(){toggle(false);});
 function send(){
- var q=input.value.trim();if(!q)return;
- addMsg(q,"me");input.value="";
- setTimeout(function(){answer(detect(q));},250);
+  var q=input.value.trim();if(!q)return;
+  addMsg(q,"me");input.value="";
+  var ta=qTa(q)||(!/[a-z]/i.test(q)&&appTa());
+  setTimeout(function(){answer(detect(q),ta);},250);
 }
 document.getElementById("drovAiSend").addEventListener("click",send);
 input.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();send();}});
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null;
 mic.addEventListener("click",function(){
- if(!SR){addMsg(isTa()?"இந்த browser-ல voice input இல்ல. Type பண்ணுங்க.":"Voice input is not available in this browser. Please type.","bot");return;}
- if(rec){try{rec.stop();}catch(e){}return;}
- rec=new SR();rec.lang="ta-IN";rec.interimResults=true;rec.maxAlternatives=1;
- mic.classList.add("listening");
- rec.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;input.value=t;};
- rec.onend=function(){mic.classList.remove("listening");rec=null;if(input.value.trim())input.focus();};
- rec.onerror=function(){mic.classList.remove("listening");rec=null;};
- try{rec.start();}catch(e){mic.classList.remove("listening");rec=null;}
+  if(!SR){addMsg(appTa()?"📌 குரல் உள்ளீடு இந்த உலாவியில் இல்லை.\n⚠️ குறிப்பு: தயவுசெய்து எழுதிக் கேளுங்கள்.":"📌 Voice input is not available in this browser.\n⚠️ Note: please type your question.","bot");return;}
+  if(rec){try{rec.stop();}catch(e){}return;}
+  rec=new SR();rec.lang="ta-IN";rec.interimResults=true;rec.maxAlternatives=1;
+  mic.classList.add("listening");
+  rec.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;input.value=t;};
+  rec.onend=function(){mic.classList.remove("listening");rec=null;if(input.value.trim())input.focus();};
+  rec.onerror=function(){mic.classList.remove("listening");rec=null;};
+  try{rec.start();}catch(e){mic.classList.remove("listening");rec=null;}
 });
 })();
 </script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js?v=8").catch(function(){});});}</script>
+<script>/* Force-update: newest SW wins, old caches deleted by SW activate, reload once (loop-guarded) */
+if("serviceWorker" in navigator){window.addEventListener("load",function(){
+  var reloaded=false;
+  try{reloaded=sessionStorage.getItem("thad_sw_reloaded_v17")==="1";}catch(e){}
+  navigator.serviceWorker.addEventListener("controllerchange",function(){
+    if(reloaded)return;reloaded=true;
+    try{sessionStorage.setItem("thad_sw_reloaded_v17","1");}catch(e){}
+    window.location.reload();
+  });
+  navigator.serviceWorker.register("sw.js?v=17").then(function(reg){
+    if(reg.update)reg.update().catch(function(){});
+  }).catch(function(){});
+});}</script>
 </body>
 </html>

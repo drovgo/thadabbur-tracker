@@ -257,6 +257,45 @@ header{background-image:radial-gradient(circle,rgba(255,255,255,.08) 1px,transpa
 .dai-mic.listening{background:linear-gradient(180deg,#fecaca,#fca5a5);color:#7f1d1d;animation:daiPulse 1s ease-in-out infinite}
 .dai-send{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1c00;font-weight:900}
 @keyframes daiPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+
+/* ===== align-fix-20261229: screen-cut / alignment audit (CSS only, no content change) ===== */
+body{overflow-x:clip}
+img{max-width:100%}
+p,li,.ann p,.detail h3,.hero .name,.card h2{overflow-wrap:break-word}
+.wrap{padding-bottom:calc(172px + env(safe-area-inset-bottom))} /* clear bottomnav + AI FAB at page end */
+.htitle h1{overflow:hidden;text-overflow:ellipsis}
+.histrow>span,.minirow>span{min-width:0;overflow-wrap:break-word}
+.histrow .pill,.stu .nums{flex:none}
+.bottomnav button{min-width:0;overflow-wrap:break-word}
+.dai-head>div{min-width:0}
+#drovAiInput{font-size:16px} /* stop iOS focus zoom */
+.editrow .field{font-size:16px}
+.field{min-width:0}
+@media (max-width:480px){
+  /* Date bar: prev+next+Today squeezed the long date into ~53px at 360px.
+     Today becomes its own full-width row; date gets the full middle. */
+  .datebar{gap:7px;padding:9px}
+  .datebar .dnav{flex-basis:42px;width:42px;height:42px}
+  .datebar .dmid{flex:1 1 150px}
+  .datebar .ddate{font-size:14.5px}
+  .datebar .dtoday{flex:1 1 100%;order:4;padding:9px 12px}
+  .datepick{order:5}
+  .datepick label{font-size:11.5px}
+  .card{padding:15px 13px}
+  .hero{padding:16px 14px}
+  .sumgrid{gap:8px}
+  .sum{padding:12px 5px 10px}
+  .row{gap:7px;padding:10px 8px}
+  .btnrow .btn{min-width:0}
+}
+@media (max-width:430px){
+  /* Header: nowrap title overlapped the language toggle at 360px */
+  .hd{gap:7px;padding:11px 10px}
+  .htitle h1{font-size:13.5px;letter-spacing:.04em}
+  .htitle p{font-size:10.5px}
+  .langbtn{gap:4px;padding:4px}
+  .langbtn .lopt{padding:3px 5px}
+}
 </style>
 </head>
 <body>
